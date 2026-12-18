@@ -6,6 +6,36 @@ import { openThermalReceiptWindow, printThermalReceipt } from '../../lib/thermal
 import { useAuth } from '../../context/AuthContext.jsx'
 import { AlertMark, BrandMark, CheckMark } from '../../components/Brand.jsx'
 import { useAppDialog } from '../../components/AppDialog.jsx'
+import './SaleCatalog.css'
+
+const saleTabs = [['service', 'บริการ'], ['product', 'สินค้า'], ['promotion', 'ส่วนลด'], ['redeem', 'ใช้ NTime']]
+
+const saleIcons = {
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
+  service: 'M10 4Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 4ZM19 2v6m-3-3h6',
+  product: 'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
+  bag: 'M4 8h16l1 13H3L4 8Zm4 2V7a4 4 0 0 1 8 0v3',
+  promotion: 'M3 4v8l9 9 9-9-9-9H4a1 1 0 0 0-1 1ZM9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+  redeem: 'M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C0 8 7-4 12 8c12 0 5-12 0 0Z',
+  check: 'M5 12l5 5L20 6',
+  qr: 'M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h-2zM21 15v3m-6 3h6',
+  member: 'M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21v-2a7 6 0 0 1 14 0v2M19 8v6m-3-3h6',
+  polish: 'M10 2h4v8h-4zM7 10h10l1 3v7q0 2-2 2H8q-2 0-2-2v-7zM6 14h12m-9 3v2',
+  spa: 'M12 20Q4 13 12 3Q20 13 12 20ZM12 20Q3 20 2 9Q7 10 9 13M12 20Q21 20 22 9Q17 10 15 13',
+  art: 'M10 15 19 3q3-2 2 2L13 17zM10 15C5 14 7 20 2 20Q11 24 13 17M6 3v6M3 6h6',
+}
+
+function SaleIcon({ name, size = 20 }) {
+  return <svg aria-hidden="true" data-icon={name} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={saleIcons[name]} /></svg>
+}
+
+function itemIcon(item, tab) {
+  if (tab === 'product') return 'bag'
+  if (/สปา|spa/i.test(item.name)) return 'spa'
+  if (/เพ้น|art|ดีไซน์/i.test(item.name)) return 'art'
+  if (/เจล|สี|เล็บ|อะคริลิก/i.test(item.name)) return 'polish'
+  return 'service'
+}
 
 const COUNTER_STORAGE_KEY = 'nailtime-pos-counter'
 
@@ -310,6 +340,14 @@ export default function PosScreen() {
   const promotionDiscount = calculatePromotionDiscount(selectedPromotion, subtotal)
   const total = subtotal - promotionDiscount
   const redeemInCart = cart.filter((c) => c.item_type === 'redemption')
+  const catalogQuantities = useMemo(() => {
+    const quantities = new Map()
+    for (const line of cart) {
+      if (line.item_type !== tab) continue
+      quantities.set(line.ref, (quantities.get(line.ref) || 0) + line.qty)
+    }
+    return quantities
+  }, [cart, tab])
   const tabCategories = useMemo(() => (
     tab === 'service' || tab === 'product'
       ? categories.filter((category) => category.kind === tab)
@@ -789,51 +827,52 @@ export default function PosScreen() {
 
   return (
     <Shell {...shellProps}>
-      <div className="page-heading">
-        <div>
-          <p className="page-eyebrow">Counter {counterCode}</p>
-          <h1 className="page-title">สร้างบิลใหม่</h1>
-          <p className="page-description">เลือกบริการหรือสินค้า แล้วตรวจสอบรายการก่อนชำระเงิน</p>
-          {bookingId && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-rose/15 bg-rose/5 px-3 py-2 text-sm font-medium text-rosedeep">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="min-w-0">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h1 className="page-title">สร้างบิลใหม่</h1>
+            <a href="#pos-bill" className="btn-ghost gap-2 lg:hidden"><ReceiptIcon />ดูบิล · ฿{baht(total)}</a>
+            <div className="relative w-full sm:w-64">
+              <span className="absolute left-3 top-3 text-sagegray"><SaleIcon name="search" /></span>
+              <input
+                className="input pl-10 placeholder:text-sagegray"
+                type="search"
+                value={catalogSearch}
+                onChange={(event) => setCatalogSearch(event.target.value)}
+                placeholder={tab === 'redeem' ? 'ค้นหารางวัลด้วย NTime' : tab === 'promotion' ? 'ค้นหาโปรโมชันหรือส่วนลด' : `ค้นหา${tab === 'service' ? 'บริการ' : 'สินค้า'}`}
+                aria-label={tab === 'redeem' ? 'ค้นหารางวัลด้วย NTime' : tab === 'promotion' ? 'ค้นหาโปรโมชันหรือส่วนลด' : `ค้นหา${tab === 'service' ? 'บริการ' : 'สินค้า'}`}
+              />
+            </div>
+          </div>
+          {bookingId && <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-rose/15 bg-rose/5 px-3 py-2 text-sm font-medium text-rosedeep">
             <CalendarIcon /> กำลังเปิดบิลจากการจอง <span className="font-mono text-xs">{bookingId.slice(0, 8)}</span>
             <button type="button" onClick={() => navigate('/pos', { replace: true })} className="ml-1 underline">ยกเลิกการเชื่อมบิล</button>
           </div>}
-        </div>
-        <span className="badge-neutral self-start sm:self-auto">{cart.length} รายการในบิล</span>
-      </div>
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div>
           {catalogError && (
             <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
               <span>โหลดรายการบริการ/สินค้าไม่สำเร็จ: {catalogError}</span>
               <button type="button" onClick={loadCatalog} className="btn-ghost shrink-0 text-danger">ลองอีกครั้ง</button>
             </div>
           )}
-          <div className="soft-panel hide-scrollbar mb-4 flex gap-1.5 overflow-x-auto p-1.5">
-            <button onClick={() => selectCatalogTab('service')} className={(tab === 'service' ? 'btn-rose' : 'btn-ghost') + ' min-w-28 flex-1'}>บริการ</button>
-            <button onClick={() => selectCatalogTab('product')} className={(tab === 'product' ? 'btn-rose' : 'btn-ghost') + ' min-w-28 flex-1'}>สินค้า</button>
-            <button onClick={() => selectCatalogTab('promotion')} className={(tab === 'promotion' ? 'btn-rose' : 'btn-ghost') + ' min-w-28 flex-1'}>ส่วนลด</button>
-            <button onClick={() => selectCatalogTab('redeem')} className={(tab === 'redeem' ? 'btn-rose' : 'btn-ghost') + ' min-w-28 flex-1'}>ใช้ NTime</button>
+          <div className="sale-tabs" role="group" aria-label="เลือกรายการขาย">
+            {saleTabs.map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={tab === key} onClick={() => selectCatalogTab(key)}>
+                <SaleIcon name={key} />{label}
+              </button>
+            ))}
           </div>
-          <div className="mb-4 space-y-3">
-            <input
-              className="input"
-              type="search"
-              value={catalogSearch}
-              onChange={(event) => setCatalogSearch(event.target.value)}
-              placeholder={tab === 'redeem' ? 'ค้นหารางวัลด้วย NTime' : tab === 'promotion' ? 'ค้นหาโปรโมชันหรือส่วนลด' : `ค้นหา${tab === 'service' ? 'บริการ' : 'สินค้า'} — พิมพ์บางส่วนได้`}
-              aria-label={tab === 'redeem' ? 'ค้นหารางวัลด้วย NTime' : tab === 'promotion' ? 'ค้นหาโปรโมชันหรือส่วนลด' : `ค้นหา${tab === 'service' ? 'บริการ' : 'สินค้า'}`}
-            />
+          <div className="my-3 flex flex-wrap items-center justify-between gap-2">
             {tabCategories.length > 0 && (
-              <div className="hide-scrollbar flex gap-2 overflow-x-auto pb-0.5" aria-label="กรองตามหมวดหมู่">
-                <button type="button" onClick={() => setCategoryId('')} className={(categoryId === '' ? 'btn-rose' : 'btn-ghost') + ' shrink-0 px-3'}>ทั้งหมด</button>
-                <button type="button" onClick={() => setCategoryId('__uncategorized__')} className={(categoryId === '__uncategorized__' ? 'btn-rose' : 'btn-ghost') + ' shrink-0 px-3'}>ยังไม่จัดหมวด</button>
-                {tabCategories.map((category) => <button key={category.id} type="button" onClick={() => setCategoryId(category.id)} className={(categoryId === category.id ? 'btn-rose' : 'btn-ghost') + ' shrink-0 px-3'}>{category.name}</button>)}
+              <div className="sale-filters" role="group" aria-label="กรองตามหมวดหมู่">
+                {[{ id: '', name: 'ทั้งหมด' }, { id: '__uncategorized__', name: 'ยังไม่จัดหมวด' }, ...tabCategories].map(category => (
+                  <button key={category.id} type="button" aria-pressed={categoryId === category.id}
+                    onClick={() => setCategoryId(category.id)}>{category.name}</button>
+                ))}
               </div>
             )}
-            <p className="text-xs font-medium text-sagegray">พบ {visibleCatalogItems.length} รายการ</p>
+            <span className="text-sm text-sagegray tabular-nums" aria-live="polite">{visibleCatalogItems.length} รายการ</span>
           </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(47%,175px),1fr))] gap-3">
             {tab === 'redeem'
               ? visibleCatalogItems.map((it) => (
                   <button key={it.id} onClick={() => addItem(it, 'redemption')}
@@ -855,35 +894,31 @@ export default function PosScreen() {
                       {selected && <p className="mt-2 text-xs font-semibold text-success">เลือกใช้กับบิลนี้แล้ว</p>}
                     </button>
                   })
-                : visibleCatalogItems.map((it) => (
-                  <button key={it.id} onClick={() => addItem(it, tab)}
-                    className="card group min-h-32 p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-rose/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose">
-                    <p className="font-semibold leading-6 group-hover:text-rosedeep">{it.name}</p>
-                    <p className="mt-3 text-lg font-bold tabular-nums text-rosedeep">{catalogPriceLabel(it)}</p>
-                    {it.price_mode === 'variable' && <p className="mt-1 text-xs font-medium text-sagegray">ระบุราคาและรายละเอียด</p>}
-                    {tab === 'product' && <p className="text-xs text-sagegray">คงเหลือ {it.stock_qty}</p>}
+                : visibleCatalogItems.map((it) => {
+                  const qty = catalogQuantities.get(it.id)
+                  return <button key={it.id} onClick={() => addItem(it, tab)}
+                    className="sale-item" data-selected={qty > 0}>
+                    <span className="font-semibold leading-6 [overflow-wrap:anywhere]">{it.name}</span>
+                    <span className="flex w-full flex-wrap items-center justify-between gap-x-1">
+                      <span className="text-lg font-bold tabular-nums text-rosedeep">{catalogPriceLabel(it)}</span>
+                      {qty > 0
+                        ? <span className="sale-qty"><SaleIcon name="check" />ในบิล ×{qty}</span>
+                        : <SaleIcon name={itemIcon(it, tab)} />}
+                    </span>
+                    {it.price_mode === 'variable' && <span className="text-xs text-sagegray">ระบุราคาและรายละเอียด</span>}
+                    {tab === 'product' && <span className="text-xs text-sagegray">คงเหลือ {it.stock_qty}</span>}
                   </button>
-                ))}
+                })}
             {visibleCatalogItems.length === 0 && <p className="empty-state col-span-full">ไม่พบรายการที่ตรงกับการค้นหาหรือหมวดหมู่ที่เลือก</p>}
           </div>
         </div>
 
-        <aside className="card h-fit overflow-hidden lg:sticky lg:top-5">
-          <div className="border-b border-mist px-5 py-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="section-title">รายการในบิล</p>
-                <p className="section-note">โต๊ะชำระเงิน · {counterCode}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                {cart.length > 0 && (
-                  <button onClick={clearCart} className="min-h-9 rounded-lg px-2.5 text-sm font-medium text-danger transition hover:bg-danger/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger">
-                    ล้างรายการ
-                  </button>
-                )}
-                <span className="badge-neutral">{cart.length}</span>
-              </div>
-            </div>
+        <aside id="pos-bill" className="card h-fit scroll-mt-20 overflow-hidden lg:sticky lg:top-20">
+          <div className="flex items-center gap-2 bg-[#512c37] px-5 py-4 text-white">
+            <ReceiptIcon />
+            <h2 className="text-lg font-semibold">รายการในบิล</h2>
+            <span className="text-sm text-[#f3d9df]">({cart.length})</span>
+            <span className="ml-auto text-sm font-medium">โต๊ะ {counterCode}</span>
           </div>
           <div className="p-5">
           <div className="mb-4">
@@ -899,12 +934,12 @@ export default function PosScreen() {
             ) : (
               <div>
                 <div className="flex gap-2">
-                  <input className="input" placeholder="เบอร์สมาชิก (ถ้ามี)" value={phone}
+                  <input className="input min-w-0 placeholder:text-sagegray" aria-label="เบอร์สมาชิก" placeholder="เบอร์สมาชิก (ถ้ามี)" value={phone}
                     onChange={(e) => setPhone(e.target.value)} inputMode="tel" />
                   <button onClick={findMember} className="btn-ghost shrink-0">ค้นหา</button>
                 </div>
-                <button onClick={registerMemberAtPos} disabled={busy} className="btn-ghost mt-2 w-full">
-                  สมัครสมาชิกใหม่ที่ POS
+                <button onClick={registerMemberAtPos} disabled={busy} className="mt-1 flex min-h-11 w-full items-center justify-center gap-2 text-sm font-semibold text-rosedeep hover:underline">
+                  <SaleIcon name="member" />สมัครสมาชิกใหม่
                 </button>
               </div>
             )}
@@ -920,7 +955,15 @@ export default function PosScreen() {
             </div>
           )}
 
-          {cart.length === 0 && <div className="empty-state">แตะบริการหรือสินค้าเพื่อเพิ่มลงบิล</div>}
+          {cart.length === 0 && <div className="flex flex-col items-center gap-2 border-t border-mist py-6 text-sm text-sagegray">
+            <span className="text-rose"><SaleIcon name="bag" size={36} /></span>
+            <strong className="text-base font-semibold text-ink">ยังไม่มีรายการ</strong>
+            แตะบริการหรือสินค้าเพื่อเพิ่มลงบิล
+          </div>}
+          {cart.length > 0 && <div className="flex items-center justify-between border-t border-mist text-sm">
+            <span className="font-semibold">รายการที่เลือก</span>
+            <button onClick={clearCart} className="min-h-11 px-2 font-medium text-danger hover:underline">ล้างรายการ</button>
+          </div>}
           {cart.map((c) => (
             <div key={c.key} className="border-b border-mist py-3 last:border-0">
               <div className="flex justify-between">
@@ -934,7 +977,7 @@ export default function PosScreen() {
                   <option value="">เลือกช่าง…</option>
                   {techs.map((t) => <option key={t.id} value={t.id}>ช่าง{t.name}</option>)}
                 </select>
-                <button onClick={() => removeItem(c.key)} className="min-h-9 rounded-lg px-2 text-sm font-medium text-danger hover:bg-danger/5">ลบ</button>
+                <button onClick={() => removeItem(c.key)} aria-label={'ลบ ' + c.name} className="min-h-11 min-w-11 rounded-lg px-2 text-sm font-medium text-danger hover:bg-danger/5">ลบ</button>
               </div>
             </div>
           ))}
@@ -946,14 +989,15 @@ export default function PosScreen() {
               {!promotionEligible && <p className="mt-2 text-xs font-medium text-danger">ยอดยังไม่ถึงขั้นต่ำของโปรโมชันนี้</p>}
             </div>
           )}
-          <div className="mt-4 space-y-2 border-t border-mist pt-4">
+          <div className="mt-3 space-y-2 border-t border-dashed border-[#d7c3c5] pt-5">
             {selectedPromotion && <div className="flex justify-between text-sm text-sagegray"><span>รวมก่อนส่วนลด</span><span>฿{baht(subtotal)}</span></div>}
             <div className="flex justify-between text-lg font-semibold">
-              <span>{selectedPromotion ? 'ยอดสุทธิ' : 'ยอดรวม'}</span><span className="text-2xl tabular-nums">฿{baht(total)}</span>
+              <span>{selectedPromotion ? 'ยอดสุทธิ' : 'ยอดรวม'}</span><span className="text-3xl text-rosedeep tabular-nums">฿{baht(total)}</span>
             </div>
           </div>
           {err && <p className="text-rosedeep text-sm mt-2">{err}</p>}
-          <button onClick={checkout} disabled={!cart.length || busy || !promotionEligible} className="btn-rose w-full mt-3 disabled:opacity-40">
+          <button onClick={checkout} disabled={!cart.length || busy || !promotionEligible} className="btn-rose mt-4 min-h-14 w-full gap-2 text-base disabled:bg-[#eee5e6] disabled:text-[#70565d] disabled:opacity-100">
+            <SaleIcon name={total === 0 && cart.length ? "check" : "qr"} />
             {busy ? 'กำลังสร้างบิล…' : total === 0 && cart.length ? 'ยืนยันบิลใช้ NTime' : 'ชำระเงิน (QR)'}
           </button>
           </div>
@@ -1110,10 +1154,10 @@ function Center({ children }) {
 function Shell({ staff, logout, counterCode, pendingCount = 0, onPending, pendingActive = false, onCustomers, onBookings, onStaffDashboard, queueCount = 0, onDashboard, onChangeCounter, children }) {
   return (
     <div className="min-h-dvh bg-[radial-gradient(circle_at_top_left,_rgba(169,79,97,0.07),_transparent_32%),#f7f4f2]">
-      <header className="sticky top-0 z-20 border-b border-mist bg-white/90 backdrop-blur-xl">
+      <header className="sale-header sticky top-0 z-20 border-b border-mist bg-white">
         <div className="page-shell flex min-h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
-          <BrandMark compact />
-          <div className="flex items-center gap-2">
+          <div className="hidden sm:block"><BrandMark compact /></div>
+          <div className="flex flex-1 flex-wrap items-center justify-between gap-1 sm:justify-end sm:gap-2">
             {(onChangeCounter || onCustomers || onPending) && <QuickMenu
               counterCode={counterCode}
               onChangeCounter={onChangeCounter}
@@ -1134,16 +1178,16 @@ function Shell({ staff, logout, counterCode, pendingCount = 0, onPending, pendin
             </button>}
             {onBookings && <button
               onClick={onBookings}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-mist bg-white px-3 text-sm font-semibold text-sagegray transition hover:border-blush hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-transparent bg-white px-3 text-sm font-semibold text-sagegray transition hover:bg-porcelain hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose"
               aria-label="ตารางนัดหมาย"
             >
               <CalendarIcon />
-              <span className="hidden md:inline">ตารางนัดหมาย</span>
+              <span className="hidden lg:inline">ตารางนัดหมาย</span>
             </button>}
             {onDashboard && <button
               type="button"
               onClick={onDashboard}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-mist bg-white px-3 text-sm font-semibold text-sagegray transition hover:border-blush hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-transparent bg-white px-3 text-sm font-semibold text-sagegray transition hover:bg-porcelain hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose"
               aria-label="Dashboard หลังร้าน"
             >
               <DashboardIcon />

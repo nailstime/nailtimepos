@@ -1,0 +1,88 @@
+.sale-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px;
+  background: #ebe2df;
+  border-radius: 16px;
+}
+.sale-tabs button, .sale-filters button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #624750;
+  border-radius: 12px;
+  transition: background-color 150ms ease;
+}
+.sale-tabs button[aria-pressed=true] {
+  background: var(--color-rose);
+  color: white;
+  box-shadow: 0 2px 4px #512c3721;
+}
+.sale-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sale-filters button {
+  padding: 0 13px;
+  font-size: 14px;
+  border-radius: 24px;
+  border: 1px solid #e6dcd9;
+  background: white;
+}
+.sale-filters button[aria-pressed=true] {
+  background: #f4dfe3;
+  color: #712c40;
+  border-color: #cb8b9a;
+}
+.sale-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 96px;
+  padding: 12px 15px;
+  text-align: left;
+  border: 1px solid #e9e0de;
+  border-radius: 14px;
+  background: white;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.sale-item svg { color: #aa7580; }
+.sale-item [data-icon="spa"] { color: var(--color-success); }
+.sale-item[data-selected=true] {
+  background: #fff4f5;
+  border-color: var(--color-rose);
+}
+.sale-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #27634e;
+  color: white;
+  padding: 3px 7px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.sale-qty svg { width: 14px; height: 14px; color: white; stroke-width: 2.5; }
+.sale-item:active { background: var(--color-blush); }
+.sale-tabs button:focus-visible, .sale-filters button:focus-visible, .sale-item:focus-visible {
+  outline: 2px solid var(--color-rose-deep);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .sale-item:hover { border-color: var(--color-rose); }
+  .sale-tabs button[aria-pressed=false]:hover, .sale-filters button[aria-pressed=false]:hover { background: #fff8f7; }
+}
+@media (max-width: 639px) {
+  .sale-tabs button { flex-direction: column; gap: 2px; padding: 6px 0; font-size: 13px; }
+  .sale-filters { flex-wrap: nowrap; overflow-x: auto; padding: 3px; }
+  .sale-filters button { flex-shrink: 0; }
+  .sale-item { padding-inline: 12px; }
+}

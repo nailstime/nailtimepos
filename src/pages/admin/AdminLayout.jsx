@@ -4,6 +4,7 @@ import { BrandMark } from "../../components/Brand.jsx"
 
 const tabs = [
   { to: "/admin", label: "Dashboard", end: true },
+  { to: "/pos", label: "หน้าขาย POS" },
   { to: "/admin/reconcile", label: "Reconcile" },
   { to: "/admin/pl-report", label: "P&L" },
   { to: "/admin/receipts", label: "ประวัติบิล" },
@@ -24,7 +25,7 @@ export default function AdminLayout() {
             <button onClick={logout} className="min-h-9 rounded-lg px-3 text-sm font-medium text-sagegray hover:bg-white">ออก</button>
           </div>
         </div>
-        <nav aria-label="เมนูหลังบ้าน" className="hide-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-4 sm:px-6 lg:flex-1 lg:flex-col lg:overflow-visible lg:px-3 lg:pb-0">
+        <nav aria-label="เมนูหลังบ้าน" className="hide-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-4 sm:px-6 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:px-3 lg:pb-0">
           {tabs.map((t) => (
             <NavLink key={t.to} to={t.to} end={t.end}
               className={({ isActive }) => (isActive ? "admin-nav-active" : "admin-nav") + " whitespace-nowrap"}>
